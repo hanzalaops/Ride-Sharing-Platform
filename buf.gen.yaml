@@ -1,0 +1,28 @@
+version: v2
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/ride-sharing/platform/shared/gen/go
+    - file_option: java_package
+      value: com.ridesharing.platform
+
+plugins:
+  - name: go
+    out: gen/go
+    opt: paths=source_relative
+  - name: go-grpc
+    out: gen/go
+    opt: paths=source_relative,require_unimplemented_servers=false
+  - name: grpc-gateway
+    out: gen/go
+    opt: paths=source_relative,generate_unbound_methods=true
+  - name: openapiv2
+    out: gen/openapi
+    opt: logtostderr=true
+  - name: ts
+    out: gen/ts
+    opt: paths=source_relative
+  - name: ts-grpc
+    out: gen/ts
+    opt: paths=source_relative

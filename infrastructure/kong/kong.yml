@@ -1,0 +1,160 @@
+_format_version: "3.0"
+
+services:
+  # Auth Service
+  - name: auth-service
+    url: http://auth-service:8080
+    routes:
+      - name: auth-routes
+        paths:
+          - /auth
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 100
+          policy: local
+      - name: correlation-id
+        config:
+          header_name: X-Request-ID
+          generator: uuid
+
+  # User Service
+  - name: user-service
+    url: http://user-service:8081
+    routes:
+      - name: user-routes
+        paths:
+          - /customers
+          - /drivers
+          - /preferences
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 200
+          policy: local
+
+  # Driver Service
+  - name: driver-service
+    url: http://driver-service:8082
+    routes:
+      - name: driver-routes
+        paths:
+          - /drivers
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 200
+          policy: local
+
+  # Ride Service
+  - name: ride-service
+    url: http://ride-service:8083
+    routes:
+      - name: ride-routes
+        paths:
+          - /rides
+          - /driver/rides
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 300
+          policy: local
+
+  # Location Service
+  - name: location-service
+    url: http://location-service:8084
+    routes:
+      - name: location-routes
+        paths:
+          - /drivers/location
+          - /rides
+          - /subscriptions
+          - /stats
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 500
+          policy: local
+
+  # Payment Service
+  - name: payment-service
+    url: http://payment-service:8085
+    routes:
+      - name: payment-routes
+        paths:
+          - /payments
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 100
+          policy: local
+
+  # Notification Service
+  - name: notification-service
+    url: http://notification-service:8086
+    routes:
+      - name: notification-routes
+        paths:
+          - /notifications
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 200
+          policy: local
+
+  # Rating Service
+  - name: rating-service
+    url: http://rating-service:8087
+    routes:
+      - name: rating-routes
+        paths:
+          - /ratings
+        strip_path: false
+    plugins:
+      - name: rate-limiting
+        config:
+          minute: 100
+          policy: local
+
+consumers:
+  - username: ride-service
+    custom_id: ride-service
+  - username: driver-service
+    custom_id: driver-service
+  - username: location-service
+    custom_id: location-service
+  - username: payment-service
+    custom_id: payment-service
+  - username: notification-service
+    custom_id: notification-service
+  - username: rating-service
+    custom_id: rating-service
+
+plugins:
+  - name: correlation-id
+  - name: rate-limiting
+    config:
+      minute: 1000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+      redis_database: 0
+      fault_tolerant: true
+      hide_client_headers: false
+  - name: request-transformer
+    config:
+      add:
+        headers:
+          - X-Request-ID:$(request.headers.X-Request-ID)
+  - name: response-transformer
+    config:
+      add:
+        headers:
+          - X-Request-ID:$(request.headers.X-Request-ID)

@@ -1,0 +1,51 @@
+server:
+  host: "0.0.0.0"
+  port: 8083
+  grpc_port: 9093
+  read_timeout: "10s"
+  write_timeout: "10s"
+  idle_timeout: "60s"
+
+database:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "postgres"
+  dbname: "ride_service"
+  ssl_mode: "disable"
+  max_open_conns: 25
+  max_idle_conns: 5
+  conn_max_lifetime: "5m"
+
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+  pool_size: 10
+
+nats:
+  url: "nats://localhost:4222"
+  max_reconnect: 10
+  reconnect_wait: "5s"
+  jetstream_domain: "rideshare"
+
+auth:
+  jwt_secret: "dev-secret-change-in-production-use-strong-random-key"
+  auth_service: "localhost:9090"
+
+matching:
+  search_radius_km: 5.0
+  max_drivers_to_notify: 5
+  driver_response_timeout_sec: 30
+  search_interval_sec: 10
+  max_search_attempts: 3
+
+saga:
+  step_timeout_sec: 30
+  max_retries: 3
+  compensation_timeout_sec: 60
+
+log:
+  level: "info"
+  format: "console"

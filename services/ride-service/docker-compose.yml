@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: ride-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ride_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ride-service-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ride-service-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ride-service-network
+
+  nats:
+    image: nats:2.10-jetstream
+    container_name: ride-service-nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD", "nats", "server", "check", "jetstream"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ride-service-network
+
+  ride-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ride-service
+    ports:
+      - "8083:8083"
+      - "9093:9093"
+    environment:
+      - RIDE_SERVER_HOST=0.0.0.0
+      - RIDE_SERVER_PORT=8083
+      - RIDE_SERVER_GRPC_PORT=9093
+      - RIDE_DATABASE_HOST=postgres
+      - RIDE_DATABASE_PORT=5432
+      - RIDE_DATABASE_USER=postgres
+      - RIDE_DATABASE_PASSWORD=postgres
+      - RIDE_DATABASE_DBNAME=ride_service
+      - RIDE_DATABASE_SSL_MODE=disable
+      - RIDE_REDIS_HOST=redis
+      - RIDE_REDIS_PORT=6379
+      - RIDE_NATS_URL=nats://nats:4222
+      - RIDE_NATS_MAX_RECONNECT=10
+      - RIDE_NATS_RECONNECT_WAIT=5s
+      - RIDE_AUTH_JWT_SECRET=dev-secret-change-in-production-use-strong-random-key
+      - RIDE_AUTH_AUTH_SERVICE=auth-service:9090
+      - RIDE_MATCHING_SEARCH_RADIUS_KM=5.0
+      - RIDE_MATCHING_MAX_DRIVERS_TO_NOTIFY=5
+      - RIDE_MATCHING_DRIVER_RESPONSE_TIMEOUT_SEC=30
+      - RIDE_SAGA_STEP_TIMEOUT_SEC=30
+      - RIDE_SAGA_MAX_RETRIES=3
+      - RIDE_SAGA_COMPENSATION_TIMEOUT_SEC=60
+      - RIDE_LOG_LEVEL=debug
+      - RIDE_LOG_FORMAT=console
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    networks:
+      - ride-service-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+
+networks:
+  ride-service-network:
+    driver: bridge
+    name: ride-service-network

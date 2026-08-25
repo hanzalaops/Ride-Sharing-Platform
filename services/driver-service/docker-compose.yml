@@ -1,0 +1,83 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: driver-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: driver_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - driver-service-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: driver-service-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - driver-service-network
+
+  driver-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: driver-service
+    ports:
+      - "8082:8082"
+      - "9092:9092"
+    environment:
+      - DRIVER_SERVER_HOST=0.0.0.0
+      - DRIVER_SERVER_PORT=8082
+      - DRIVER_SERVER_GRPC_PORT=9092
+      - DRIVER_DATABASE_HOST=postgres
+      - DRIVER_DATABASE_PORT=5432
+      - DRIVER_DATABASE_USER=postgres
+      - DRIVER_DATABASE_PASSWORD=postgres
+      - DRIVER_DATABASE_DBNAME=driver_service
+      - DRIVER_DATABASE_SSL_MODE=disable
+      - DRIVER_REDIS_HOST=redis
+      - DRIVER_REDIS_PORT=6379
+      - DRIVER_AUTH_JWT_SECRET=dev-secret-change-in-production-use-strong-random-key
+      - DRIVER_AUTH_AUTH_SERVICE=auth-service:9090
+      - DRIVER_MATCHING_SEARCH_RADIUS_KM=5.0
+      - DRIVER_MATCHING_MAX_DRIVERS_TO_NOTIFY=5
+      - DRIVER_MATCHING_DRIVER_RESPONSE_TIMEOUT_SEC=30
+      - DRIVER_MATCHING_MAX_CONCURRENT_RIDES=1
+      - DRIVER_LOG_LEVEL=debug
+      - DRIVER_LOG_FORMAT=console
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    networks:
+      - driver-service-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  driver-service-network:
+    driver: bridge
+    name: driver-service-network

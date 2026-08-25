@@ -1,0 +1,49 @@
+server:
+  host: "0.0.0.0"
+  port: 8080
+  grpc_port: 9090
+  read_timeout: "10s"
+  write_timeout: "10s"
+  idle_timeout: "60s"
+
+database:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "postgres"
+  dbname: "auth_service"
+  ssl_mode: "disable"
+  max_open_conns: 25
+  max_idle_conns: 5
+  conn_max_lifetime: "5m"
+
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+  pool_size: 10
+
+jwt:
+  secret_key: "dev-secret-change-in-production-use-strong-random-key"
+  access_token_ttl: "15m"
+  refresh_token_ttl: "168h"
+  issuer: "ride-sharing-platform"
+  audience: "ride-sharing-api"
+
+ory:
+  kratos_public_url: "http://localhost:4433"
+  kratos_admin_url: "http://localhost:4434"
+  hydra_public_url: "http://localhost:4444"
+  hydra_admin_url: "http://localhost:4445"
+  client_id: ""
+  client_secret: ""
+  scopes:
+    - "openid"
+    - "offline"
+    - "profile"
+    - "email"
+
+log:
+  level: "info"
+  format: "console"

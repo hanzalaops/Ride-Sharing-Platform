@@ -1,0 +1,192 @@
+# ===========================
+# Dependencies
+# ===========================
+node_modules/
+vendor/
+__pycache__/
+*.py[cod]
+
+# Package manager logs & caches
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.pnpm-store/
+
+# ===========================
+# Build artifacts
+# ===========================
+bin/
+dist/
+build/
+out/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Go
+*.sum.tmp
+
+# Test output
+coverage.out
+coverage.html
+coverage.txt
+*.coverprofile
+
+# ===========================
+# Environment & Secrets
+# NEVER commit these
+# ===========================
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+.env.test
+config.local.yaml
+config.local.yml
+*.local.yaml
+
+# Keep the example template
+!.env.example
+
+# Credentials & keys
+*.pem
+*.key
+*.key.pub
+*.crt
+*.csr
+*.p12
+*.pfx
+id_rsa*
+secrets/
+credentials/
+serviceAccountKey*.json
+firebase-adminsdk*.json
+
+# Cloud provider creds
+.aws/
+.azure/
+.gcp/
+
+# ===========================
+# IDE / Editors
+# ===========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-workspace
+*.sublime-project
+.fleet/
+.history/
+
+# Claude/AI tooling (if any local state)
+.claude/settings.local.json
+.opencode/
+
+# ===========================
+# OS generated files
+# ===========================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ===========================
+# Logs
+# ===========================
+logs/
+*.log
+log/
+
+# ===========================
+# Databases (local dev data)
+# ===========================
+*.db
+*.sqlite
+*.sqlite3
+*.rdb
+dump.rdb
+postgres_data/
+
+# ===========================
+# Generated code (protobuf output)
+# regenerate with: make proto-gen
+# ===========================
+gen/
+shared/gen/
+
+# Protobuf compiled
+*.pb.go
+*.pb.gw.go
+*.pb.validate.go
+*_grpc.pb.go
+
+# ===========================
+# Docker
+# ===========================
+.docker/
+docker-compose.override.yml
+
+# ===========================
+# Terraform / IaC
+# ===========================
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.terraform/
+.terraform.lock.hcl
+crash.log
+
+# ===========================
+# Kubernetes
+# ===========================
+kubeconfig
+*.kubeconfig
+.kind-config
+
+# ===========================
+# Temporary / Cache
+# ===========================
+tmp/
+temp/
+*.tmp
+.cache/
+.eslintcache
+.tsbuildinfo
+air.toml.bak
+
+# Air hot-reload (Go)
+.air/
+
+# ===========================
+# Misc
+# ===========================
+# Root-level npm files are from a local AI/dev plugin (ecc-universal),
+# NOT part of this project. Service-level package.json files are fine.
+/package.json
+/package-lock.json
+
+# Profiling data
+*.prof
+*.pprof
+memprofile
+cpuprofile

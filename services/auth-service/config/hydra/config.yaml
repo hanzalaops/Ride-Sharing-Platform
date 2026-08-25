@@ -1,0 +1,150 @@
+# Ory Hydra Configuration for Development
+# https://www.ory.sh/docs/hydra/reference/configuration
+
+dsn: "postgres://postgres:postgres@postgres:5432/hydra?sslmode=disable&max_conns=20&max_idle_conns=5&conn_max_lifetime=300s"
+
+log:
+  level: debug
+  format: json
+  leak_sensitive_values: true
+
+serve:
+  public:
+    host: 0.0.0.0
+    port: 4444
+    cors:
+      enabled: true
+      allowed_origins:
+        - "*"
+      allowed_methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      allowed_headers:
+        - Authorization
+        - Content-Type
+        - X-Requested-With
+      exposed_headers:
+        - X-Request-ID
+      allow_credentials: true
+      max_age: 3600
+  admin:
+    host: 0.0.0.0
+    port: 4445
+  revoked_token:
+    host: 0.0.0.0
+    port: 4446
+
+urls:
+  self:
+    issuer: "http://localhost:4444"
+  login: "http://localhost:3000/login"
+  consent: "http://localhost:3000/consent"
+  logout: "http://localhost:3000/logout"
+  error: "http://localhost:3000/error"
+  jwks: "http://localhost:4444/.well-known/jwks.json"
+
+oauth2:
+  expose_internal_errors: true
+  hashers:
+    bcrypt:
+      cost: 12
+  access_token:
+    strategy: jwt
+    jwt:
+      lifespan: 15m
+      issuer: "ride-sharing-platform"
+      audiences:
+        - "ride-sharing-api"
+  refresh_token:
+    lifespan: 168h
+  authorize_code:
+    lifespan: 10m
+  pkce:
+    enforced: true
+  scope_matching:
+    mode: exact
+  token_revocation:
+    enabled: true
+  response_mode:
+    jwt:
+      lifespan: 10m
+    fragment:
+      lifespan: 10m
+  token_exchange:
+    enabled: true
+  device_flow:
+    enabled: true
+    lifespan: 600s
+  client_credentials:
+    enabled: true
+    jwt:
+      lifespan: 1h
+
+oidc:
+  enabled: true
+  issuer: "http://localhost:4444"
+  subject_identifiers:
+    supported_types:
+      - public
+      - pairwise
+  dynamic_client_registration:
+    enabled: true
+    default_scope:
+      - openid
+      - offline
+      - profile
+      - email
+
+secrets:
+  system:
+    - "change-this-to-a-secure-random-secret-at-least-32-chars-long"
+  cookie:
+    - "change-this-to-a-secure-random-secret-at-least-32-chars-long"
+  oidc:
+    - "change-this-to-a-secure-random-secret-at-least-32-chars-long"
+
+cors:
+  enabled: true
+  allowed_origins:
+    - "*"
+  allowed_methods:
+    - GET
+    - POST
+    - PUT
+    - PATCH
+    - DELETE
+    - OPTIONS
+  allowed_headers:
+    - Authorization
+    - Content-Type
+    - X-Requested-With
+  exposed_headers:
+    - X-Request-ID
+  allow_credentials: true
+  max_age: 3600
+
+ttl:
+  login_request: 1h
+  consent_request: 1h
+  logout_request: 1h
+  device_flow: 600s
+
+cookie:
+  name: ory_hydra_session
+  domain: ""
+  same_site: lax
+  path: /
+  secure: false
+  http_only: true
+
+# Tracing configuration (OTel)
+tracing:
+  provider: otel
+  providers:
+    otlp:
+      insecure: true
+      server_url: "http://otel-collector:4318"

@@ -1,0 +1,143 @@
+syntax = "proto3";
+
+package ride.user.v1;
+
+option go_package = "github.com/ride-sharing/platform/shared/gen/go/ride/user/v1;userv1";
+option java_package = "com.ridesharing.platform.user.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// UserService manages customer and driver profiles
+service UserService {
+  // Customer APIs
+  rpc CreateCustomer(CreateCustomerRequest) returns (Customer);
+  rpc GetCustomer(GetCustomerRequest) returns (Customer);
+  rpc UpdateCustomer(UpdateCustomerRequest) returns (Customer);
+  rpc DeleteCustomer(DeleteCustomerRequest) returns (google.protobuf.Empty);
+  rpc ListCustomers(ListCustomersRequest) returns (ListCustomersResponse);
+  
+  // Driver profile APIs (separate from driver-service which handles availability/state)
+  rpc CreateDriverProfile(CreateDriverProfileRequest) returns (DriverProfile);
+  rpc GetDriverProfile(GetDriverProfileRequest) returns (DriverProfile);
+  rpc UpdateDriverProfile(UpdateDriverProfileRequest) returns (DriverProfile);
+  rpc GetDriverProfileByUserId(GetDriverProfileByUserIdRequest) returns (DriverProfile);
+  
+  // Common
+  rpc GetProfile(GetProfileRequest) returns (Profile);
+}
+
+// Customer profile
+message Customer {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string phone = 4;
+  string avatar_url = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+// Driver profile (identity info, not runtime state)
+message DriverProfile {
+  string user_id = 1;
+  string license_number = 2;
+  string license_expiry = 3; // YYYY-MM-DD
+  string vehicle_id = 4;
+  string vehicle_type = 5; // sedan, suv, van, bike
+  string vehicle_plate = 6;
+  string vehicle_color = 7;
+  int32 vehicle_year = 8;
+  VerificationStatus verification_status = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+}
+
+enum VerificationStatus {
+  VERIFICATION_STATUS_UNSPECIFIED = 0;
+  VERIFICATION_STATUS_PENDING = 1;
+  VERIFICATION_STATUS_APPROVED = 2;
+  VERIFICATION_STATUS_REJECTED = 3;
+  VERIFICATION_STATUS_EXPIRED = 4;
+}
+
+// Unified profile response
+message Profile {
+  oneof profile {
+    Customer customer = 1;
+    DriverProfile driver = 2;
+  }
+}
+
+// Requests
+message CreateCustomerRequest {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string phone = 4;
+  string avatar_url = 5;
+}
+
+message GetCustomerRequest {
+  string user_id = 1;
+}
+
+message UpdateCustomerRequest {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string phone = 4;
+  string avatar_url = 5;
+}
+
+message DeleteCustomerRequest {
+  string user_id = 1;
+}
+
+message ListCustomersRequest {
+  int32 page = 1;
+  int32 page_size = 2;
+  string query = 3;
+}
+
+message ListCustomersResponse {
+  repeated Customer customers = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message CreateDriverProfileRequest {
+  string user_id = 1;
+  string license_number = 2;
+  string license_expiry = 3;
+  string vehicle_id = 4;
+  string vehicle_type = 5;
+  string vehicle_plate = 6;
+  string vehicle_color = 7;
+  int32 vehicle_year = 8;
+}
+
+message GetDriverProfileRequest {
+  string user_id = 1;
+}
+
+message UpdateDriverProfileRequest {
+  string user_id = 1;
+  string license_number = 2;
+  string license_expiry = 3;
+  string vehicle_id = 4;
+  string vehicle_type = 5;
+  string vehicle_plate = 6;
+  string vehicle_color = 7;
+  int32 vehicle_year = 8;
+}
+
+message GetDriverProfileByUserIdRequest {
+  string user_id = 1;
+}
+
+message GetProfileRequest {
+  string user_id = 1;
+}

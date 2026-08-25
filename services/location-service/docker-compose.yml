@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: location-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: location_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - location-service-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: location-service-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - location-service-network
+
+  nats:
+    image: nats:2.10-jetstream
+    container_name: location-service-nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD", "nats", "server", "check", "jetstream"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - location-service-network
+
+  location-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: location-service
+    ports:
+      - "8084:8084"
+      - "9094:9094"
+    environment:
+      - LOCATION_SERVER_HOST=0.0.0.0
+      - LOCATION_SERVER_PORT=8084
+      - LOCATION_SERVER_GRPC_PORT=9094
+      - LOCATION_DATABASE_HOST=postgres
+      - LOCATION_DATABASE_PORT=5432
+      - LOCATION_DATABASE_USER=postgres
+      - LOCATION_DATABASE_PASSWORD=postgres
+      - LOCATION_DATABASE_DBNAME=location_service
+      - LOCATION_DATABASE_SSL_MODE=disable
+      - LOCATION_REDIS_HOST=redis
+      - LOCATION_REDIS_PORT=6379
+      - LOCATION_NATS_URL=nats://nats:4222
+      - LOCATION_NATS_MAX_RECONNECT=10
+      - LOCATION_NATS_RECONNECT_WAIT=5s
+      - LOCATION_AUTH_JWT_SECRET=dev-secret-change-in-production-use-strong-random-key
+      - LOCATION_AUTH_AUTH_SERVICE=auth-service:9090
+      - LOCATION_WEBSOCKET_READ_BUFFER_SIZE=1024
+      - LOCATION_WEBSOCKET_WRITE_BUFFER_SIZE=1024
+      - LOCATION_WEBSOCKET_HANDSHAKE_TIMEOUT=10s
+      - LOCATION_WEBSOCKET_PING_INTERVAL=25s
+      - LOCATION_WEBSOCKET_PONG_TIMEOUT=60s
+      - LOCATION_WEBSOCKET_MAX_MESSAGE_SIZE=512
+      - LOCATION_WEBSOCKET_MAX_CONNECTIONS=10000
+      - LOCATION_WEBSOCKET_BROADCAST_INTERVAL=100ms
+      - LOCATION_LOG_LEVEL=debug
+      - LOCATION_LOG_FORMAT=console
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    networks:
+      - location-service-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+
+networks:
+  location-service-network:
+    driver: bridge
+    name: location-service-network

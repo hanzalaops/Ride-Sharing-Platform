@@ -1,0 +1,120 @@
+syntax = "proto3";
+
+package ride.auth.v1;
+
+option go_package = "github.com/ride-sharing/platform/shared/gen/go/ride/auth/v1;authv1";
+option java_package = "com.ridesharing.platform.auth.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// AuthService provides authentication and authorization functionality
+service AuthService {
+  // ValidateToken validates a JWT token and returns user claims
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  
+  // GetUserInfo returns user information from a valid token
+  rpc GetUserInfo(GetUserInfoRequest) returns (UserInfo);
+  
+  // RefreshToken issues a new access token using a refresh token
+  rpc RefreshToken(RefreshTokenRequest) returns (TokenPair);
+  
+  // RevokeToken revokes a refresh token (logout)
+  rpc RevokeToken(RevokeTokenRequest) returns (google.protobuf.Empty);
+  
+  // CreateAPIKey creates an API key for service-to-service communication
+  rpc CreateAPIKey(CreateAPIKeyRequest) returns (APIKey);
+  
+  // ValidateAPIKey validates an API key and returns associated service identity
+  rpc ValidateAPIKey(ValidateAPIKeyRequest) returns (ServiceIdentity);
+}
+
+// User roles in the system
+enum UserRole {
+  USER_ROLE_UNSPECIFIED = 0;
+  USER_ROLE_CUSTOMER = 1;
+  USER_ROLE_DRIVER = 2;
+  USER_ROLE_ADMIN = 3;
+}
+
+// Token pair for OAuth2 flows
+message TokenPair {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3; // seconds
+  string token_type = 4;
+}
+
+// User information extracted from token
+message UserInfo {
+  string user_id = 1;
+  string email = 2;
+  string phone = 3;
+  UserRole role = 4;
+  bool email_verified = 5;
+  bool phone_verified = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+// Service identity for service-to-service auth
+message ServiceIdentity {
+  string service_name = 1;
+  string service_id = 2;
+  repeated string scopes = 3;
+}
+
+// API Key for service-to-service communication
+message APIKey {
+  string key_id = 1;
+  string key = 2; // Only returned on creation
+  string name = 3;
+  string service_name = 4;
+  repeated string scopes = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+}
+
+// ValidateTokenRequest validates a JWT access token
+message ValidateTokenRequest {
+  string access_token = 1;
+  repeated string required_scopes = 2;
+}
+
+// ValidateTokenResponse contains validation result and claims
+message ValidateTokenResponse {
+  bool valid = 1;
+  UserInfo user_info = 2;
+  ServiceIdentity service_identity = 3;
+  string error = 4;
+}
+
+// GetUserInfoRequest gets user info from token
+message GetUserInfoRequest {
+  string access_token = 1;
+}
+
+// RefreshTokenRequest refreshes an access token
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+// RevokeTokenRequest revokes a refresh token
+message RevokeTokenRequest {
+  string refresh_token = 1;
+}
+
+// CreateAPIKeyRequest creates a new API key
+message CreateAPIKeyRequest {
+  string name = 1;
+  string service_name = 2;
+  repeated string scopes = 3;
+  int64 ttl_seconds = 4; // 0 = no expiry
+}
+
+// ValidateAPIKeyRequest validates an API key
+message ValidateAPIKeyRequest {
+  string api_key = 1;
+  repeated string required_scopes = 2;
+}

@@ -1,0 +1,116 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: auth-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: auth_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: auth-service-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Ory Kratos (Identity Management)
+  ory-kratos:
+    image: oryd/kratos:v1.2.0
+    container_name: auth-service-kratos
+    command: serve --dev --config /etc/kratos/config.yaml
+    ports:
+      - "4433:4433"  # Public API
+      - "4434:4434"  # Admin API
+    volumes:
+      - ./config/kratos:/etc/kratos
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DSN: "postgres://postgres:postgres@postgres:5432/kratos?sslmode=disable"
+
+  # Ory Hydra (OAuth2/OIDC Provider)
+  ory-hydra:
+    image: oryd/hydra:v2.1.0
+    container_name: auth-service-hydra
+    command: serve all --dev --config /etc/hydra/config.yaml
+    ports:
+      - "4444:4444"  # Public API
+      - "4445:4445"  # Admin API
+      - "4446:4446"  # Token introspection
+    volumes:
+      - ./config/hydra:/etc/hydra
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DSN: "postgres://postgres:postgres@postgres:5432/hydra?sslmode=disable"
+      OAUTH2_EXPOSE_INTERNAL_ERRORS: "true"
+
+  # Auth Service
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "8080:8080"
+      - "9090:9090"
+    environment:
+      - AUTH_SERVER_HOST=0.0.0.0
+      - AUTH_SERVER_PORT=8080
+      - AUTH_SERVER_GRPC_PORT=9090
+      - AUTH_DATABASE_HOST=postgres
+      - AUTH_DATABASE_PORT=5432
+      - AUTH_DATABASE_USER=postgres
+      - AUTH_DATABASE_PASSWORD=postgres
+      - AUTH_DATABASE_DBNAME=auth_service
+      - AUTH_DATABASE_SSL_MODE=disable
+      - AUTH_REDIS_HOST=redis
+      - AUTH_REDIS_PORT=6379
+      - AUTH_JWT_SECRET_KEY=dev-secret-change-in-production-use-strong-random-key
+      - AUTH_JWT_ACCESS_TOKEN_TTL=15m
+      - AUTH_JWT_REFRESH_TOKEN_TTL=168h
+      - AUTH_ORY_KRATOS_PUBLIC_URL=http://ory-kratos:4433
+      - AUTH_ORY_KRATOS_ADMIN_URL=http://ory-kratos:4434
+      - AUTH_ORY_HYDRA_PUBLIC_URL=http://ory-hydra:4444
+      - AUTH_ORY_HYDRA_ADMIN_URL=http://ory-hydra:4445
+      - AUTH_LOG_LEVEL=debug
+      - AUTH_LOG_FORMAT=console
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ory-kratos:
+        condition: service_started
+      ory-hydra:
+        condition: service_started
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  default:
+    name: auth-service-network

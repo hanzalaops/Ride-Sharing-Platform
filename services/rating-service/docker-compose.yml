@@ -1,0 +1,108 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: rating-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: rating_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rating-service-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: rating-service-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rating-service-network
+
+  nats:
+    image: nats:latest
+    container_name: rating-service-nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD", "nats", "server", "check", "jetstream"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rating-service-network
+
+  rating-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rating-service
+    ports:
+      - "8087:8087"
+      - "9097:9097"
+    environment:
+      - RATING_SERVER_HOST=0.0.0.0
+      - RATING_SERVER_PORT=8087
+      - RATING_SERVER_GRPC_PORT=9097
+      - RATING_DATABASE_HOST=postgres
+      - RATING_DATABASE_PORT=5432
+      - RATING_DATABASE_USER=postgres
+      - RATING_DATABASE_PASSWORD=postgres
+      - RATING_DATABASE_DBNAME=rating_service
+      - RATING_DATABASE_SSL_MODE=disable
+      - RATING_REDIS_HOST=redis
+      - RATING_REDIS_PORT=6379
+      - RATING_NATS_URL=nats://nats:4222
+      - RATING_NATS_MAX_RECONNECT=10
+      - RATING_NATS_RECONNECT_WAIT=5s
+      - RATING_AUTH_JWT_SECRET=dev-secret-change-in-production-use-strong-random-key
+      - RATING_AUTH_AUTH_SERVICE=auth-service:9090
+      - RATING_RATING_DEFAULT_RATING=5.0
+      - RATING_RATING_MIN_RATING=1
+      - RATING_RATING_MAX_RATING=5
+      - RATING_RATING_DRIVER_TIER_THRESHOLDS_BRONZE=3.5
+      - RATING_RATING_DRIVER_TIER_THRESHOLDS_SILVER=4.0
+      - RATING_RATING_DRIVER_TIER_THRESHOLDS_GOLD=4.5
+      - RATING_RATING_DRIVER_TIER_THRESHOLDS_PLATINUM=4.8
+      - RATING_RATING_AGGREGATION_INTERVAL=5m
+      - RATING_LOG_LEVEL=debug
+      - RATING_LOG_FORMAT=console
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    networks:
+      - rating-service-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+
+networks:
+  rating-service-network:
+    driver: bridge
+    name: rating-service-network

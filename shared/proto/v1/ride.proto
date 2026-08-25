@@ -1,0 +1,223 @@
+syntax = "proto3";
+
+package ride.ride.v1;
+
+option go_package = "github.com/ride-sharing/platform/shared/gen/go/ride/ride/v1;ridev1";
+option java_package = "com.ridesharing.platform.ride.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+import "ride/shared/v1/common.proto";
+
+// RideService manages the ride lifecycle
+service RideService {
+  // Customer APIs
+  rpc RequestRide(RequestRideRequest) returns (Ride);
+  rpc GetRide(GetRideRequest) returns (Ride);
+  rpc ListRides(ListRidesRequest) returns (ListRidesResponse);
+  rpc CancelRide(CancelRideRequest) returns (Ride);
+  rpc RateRide(RateRideRequest) returns (RideRating);
+  
+  // Driver APIs
+  rpc AcceptRide(AcceptRideRequest) returns (Ride);
+  rpc StartRide(StartRideRequest) returns (Ride);
+  rpc CompleteRide(CompleteRideRequest) returns (Ride);
+  rpc RejectRide(RejectRideRequest) returns (Ride);
+  rpc GetAssignedRides(GetAssignedRidesRequest) returns (ListRidesResponse);
+  
+  // Real-time streaming
+  rpc StreamRideUpdates(StreamRideUpdatesRequest) returns (stream RideUpdate);
+  
+  // Admin
+  rpc GetRideStats(GetRideStatsRequest) returns (RideStats);
+}
+
+// Ride status enum
+enum RideStatus {
+  RIDE_STATUS_UNSPECIFIED = 0;
+  RIDE_STATUS_REQUESTED = 1;      // Customer requested, looking for driver
+  RIDE_STATUS_MATCHED = 2;        // Driver matched, waiting for acceptance
+  RIDE_STATUS_ACCEPTED = 3;       // Driver accepted, en route to pickup
+  RIDE_STATUS_ARRIVED = 4;        // Driver arrived at pickup
+  RIDE_STATUS_STARTED = 5;        // Trip started, passenger in vehicle
+  RIDE_STATUS_COMPLETED = 6;      // Trip completed
+  RIDE_STATUS_CANCELLED = 7;      // Cancelled by customer/driver/system
+  RIDE_STATUS_DISPUTED = 8;       // Dispute raised
+}
+
+// Ride entity
+message Ride {
+  string ride_id = 1;
+  string customer_id = 2;
+  string driver_id = 3;
+  RideStatus status = 4;
+  
+  // Locations
+  shared.v1.Location pickup_location = 5;
+  shared.v1.Location dropoff_location = 6;
+  
+  // Fare
+  Fare fare = 7;
+  
+  // Timestamps
+  google.protobuf.Timestamp requested_at = 8;
+  google.protobuf.Timestamp matched_at = 9;
+  google.protobuf.Timestamp accepted_at = 10;
+  google.protobuf.Timestamp started_at = 11;
+  google.protobuf.Timestamp completed_at = 12;
+  google.protobuf.Timestamp cancelled_at = 13;
+  
+  // Cancellation info
+  string cancellation_reason = 14;
+  CancellationReason cancellation_reason_enum = 15;
+  string cancelled_by = 16; // customer, driver, system
+  
+  // Rating
+  RideRating rating = 16;
+  
+  // Metadata
+  map<string, string> metadata = 17;
+}
+
+enum CancellationReason {
+  CANCELLATION_REASON_UNSPECIFIED = 0;
+  CANCELLATION_REASON_CUSTOMER_CHANGED_MIND = 1;
+  CANCELLATION_REASON_DRIVER_TOOK_TOO_LONG = 2;
+  CANCELLATION_REASON_DRIVER_CANCELLED = 3;
+  CANCELLATION_REASON_NO_DRIVERS_AVAILABLE = 4;
+  CANCELLATION_REASON_SYSTEM_ERROR = 5;
+  CANCELLATION_REASON_SAFETY = 6;
+}
+
+message Fare {
+  int64 base_amount = 1;        // in smallest currency unit (cents)
+  int64 distance_amount = 2;
+  int64 time_amount = 3;
+  int64 surge_multiplier = 4;   // 100 = 1.0x, 150 = 1.5x
+  int64 discount_amount = 5;
+  int64 total_amount = 6;
+  string currency = 7;
+}
+
+message RideRating {
+  string ride_id = 1;
+  int32 driver_rating = 2;      // 1-5
+  int32 customer_rating = 3;    // 1-5
+  string driver_feedback = 4;
+  string customer_feedback = 5;
+  google.protobuf.Timestamp rated_at = 6;
+}
+
+message RideUpdate {
+  string ride_id = 1;
+  RideStatus status = 2;
+  shared.v1.Location driver_location = 3;
+  int32 eta_seconds = 4;
+  string message = 5;
+  google.protobuf.Timestamp timestamp = 6;
+}
+
+// Requests
+message RequestRideRequest {
+  string customer_id = 1;
+  shared.v1.Location pickup_location = 2;
+  shared.v1.Location dropoff_location = 3;
+  string payment_method_id = 4;
+  string idempotency_key = 5;   // Critical for duplicate prevention
+  map<string, string> metadata = 6;
+}
+
+message GetRideRequest {
+  string ride_id = 1;
+}
+
+message ListRidesRequest {
+  string user_id = 1;
+  UserType user_type = 2;
+  repeated RideStatus statuses = 3;
+  int32 page = 4;
+  int32 page_size = 5;
+  google.protobuf.Timestamp from = 6;
+  google.protobuf.Timestamp to = 7;
+}
+
+enum UserType {
+  USER_TYPE_UNSPECIFIED = 0;
+  USER_TYPE_CUSTOMER = 1;
+  USER_TYPE_DRIVER = 2;
+}
+
+message ListRidesResponse {
+  repeated Ride rides = 1;
+  int32 total = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+message CancelRideRequest {
+  string ride_id = 1;
+  string user_id = 2;
+  UserType user_type = 3;
+  CancellationReason reason = 4;
+  string reason_detail = 5;
+}
+
+message AcceptRideRequest {
+  string ride_id = 1;
+  string driver_id = 2;
+}
+
+message StartRideRequest {
+  string ride_id = 1;
+  string driver_id = 2;
+  shared.v1.Location current_location = 3;
+}
+
+message CompleteRideRequest {
+  string ride_id = 1;
+  string driver_id = 2;
+  shared.v1.Location final_location = 3;
+  int64 actual_distance_meters = 4;
+  int64 actual_duration_seconds = 5;
+}
+
+message RejectRideRequest {
+  string ride_id = 1;
+  string driver_id = 2;
+  string reason = 3;
+}
+
+message GetAssignedRidesRequest {
+  string driver_id = 1;
+  repeated RideStatus statuses = 2;
+}
+
+message StreamRideUpdatesRequest {
+  string ride_id = 1;
+  string user_id = 2;
+  UserType user_type = 3;
+}
+
+message RateRideRequest {
+  string ride_id = 1;
+  string user_id = 2;
+  UserType user_type = 3;
+  int32 rating = 4;
+  string feedback = 5;
+}
+
+message GetRideStatsRequest {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+}
+
+message RideStats {
+  int64 total_rides = 1;
+  int64 completed_rides = 2;
+  int64 cancelled_rides = 3;
+  double avg_fare = 4;
+  double avg_ride_duration_seconds = 5;
+  double avg_driver_arrival_seconds = 6;
+  double completion_rate = 7;
+}

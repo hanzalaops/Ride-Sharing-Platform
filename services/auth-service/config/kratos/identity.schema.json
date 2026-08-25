@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://schemas.ory.sh/presets/kratos/identity.schema.json",
+  "title": "Identity",
+  "type": "object",
+  "properties": {
+    "traits": {
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "title": "E-Mail",
+          "minLength": 3,
+          "maxLength": 255
+        },
+        "phone": {
+          "type": "string",
+          "title": "Phone Number",
+          "pattern": "^\\+?[1-9]\\d{1,14}$",
+          "minLength": 10,
+          "maxLength": 15
+        },
+        "first_name": {
+          "type": "string",
+          "title": "First Name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "last_name": {
+          "type": "string",
+          "title": "Last Name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["customer", "driver"],
+          "title": "Role",
+          "default": "customer"
+        }
+      },
+      "required": ["email", "role"],
+      "additionalProperties": false
+    },
+    "metadata_public": {
+      "type": "object",
+      "properties": {
+        "avatar_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "preferred_language": {
+          "type": "string",
+          "default": "en"
+        }
+      },
+      "additionalProperties": false
+    },
+    "metadata_admin": {
+      "type": "object",
+      "properties": {
+        "notes": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["traits"]
+}

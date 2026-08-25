@@ -1,0 +1,39 @@
+server:
+  host: "0.0.0.0"
+  port: 8082
+  grpc_port: 9092
+  read_timeout: "10s"
+  write_timeout: "10s"
+  idle_timeout: "60s"
+
+database:
+  host: "localhost"
+  port: 5432
+  user: "postgres"
+  password: "postgres"
+  dbname: "driver_service"
+  ssl_mode: "disable"
+  max_open_conns: 25
+  max_idle_conns: 5
+  conn_max_lifetime: "5m"
+
+redis:
+  host: "localhost"
+  port: 6379
+  password: ""
+  db: 0
+  pool_size: 10
+
+auth:
+  jwt_secret: "dev-secret-change-in-production-use-strong-random-key"
+  auth_service: "localhost:9090"
+
+matching:
+  search_radius_km: 5.0
+  max_drivers_to_notify: 5
+  driver_response_timeout_sec: 30
+  max_concurrent_rides: 1
+
+log:
+  level: "info"
+  format: "console"

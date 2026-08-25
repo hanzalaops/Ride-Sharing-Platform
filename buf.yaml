@@ -1,0 +1,27 @@
+version: v2
+name: buf.build/ride-sharing/platform
+deps:
+  - buf.build/googleapis/googleapis
+  - buf.build/protocolbuffers/wellknowntypes
+
+lint:
+  use:
+    - DEFAULT
+    - UNARY_RPC
+  except:
+    - PACKAGE_VERSION_SUFFIX
+    - RPC_ALLOW_TRANSPARENT_GRADUAL_RELEASE
+  ignore:
+    - ride/shared/v1/common.proto
+
+breaking:
+  use:
+    - FILE
+  ignore:
+    - ride/shared/v1/common.proto
+
+build:
+  roots:
+    - .
+  excludes:
+    - "**/gen/**"

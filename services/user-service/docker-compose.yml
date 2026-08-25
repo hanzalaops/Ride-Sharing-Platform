@@ -1,0 +1,79 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: user-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: user_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - user-service-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: user-service-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - user-service-network
+
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: user-service
+    ports:
+      - "8081:8081"
+      - "9091:9091"
+    environment:
+      - USER_SERVER_HOST=0.0.0.0
+      - USER_SERVER_PORT=8081
+      - USER_SERVER_GRPC_PORT=9091
+      - USER_DATABASE_HOST=postgres
+      - USER_DATABASE_PORT=5432
+      - USER_DATABASE_USER=postgres
+      - USER_DATABASE_PASSWORD=postgres
+      - USER_DATABASE_DBNAME=user_service
+      - USER_DATABASE_SSL_MODE=disable
+      - USER_REDIS_HOST=redis
+      - USER_REDIS_PORT=6379
+      - USER_AUTH_JWT_SECRET=dev-secret-change-in-production
+      - USER_AUTH_AUTH_SERVICE=auth-service:9090
+      - USER_LOG_LEVEL=debug
+      - USER_LOG_FORMAT=console
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    networks:
+      - user-service-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  user-service-network:
+    driver: bridge
+    name: user-service-network

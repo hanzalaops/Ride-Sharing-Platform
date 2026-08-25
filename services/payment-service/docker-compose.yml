@@ -1,0 +1,113 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:16-3.4
+    container_name: payment-service-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: payment_service
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - payment-service-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: payment-service-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - payment-service-network
+
+  nats:
+    image: nats:2.10-jetstream
+    container_name: payment-service-nats
+    command: ["-js", "-m", "8222"]
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD", "nats", "server", "check", "jetstream"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - payment-service-network
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: payment-service
+    ports:
+      - "8085:8085"
+      - "8086:8086"
+      - "9095:9095"
+    environment:
+      - PAYMENT_SERVER_HOST=0.0.0.0
+      - PAYMENT_SERVER_PORT=8085
+      - PAYMENT_SERVER_GRPC_PORT=9095
+      - PAYMENT_DATABASE_HOST=postgres
+      - PAYMENT_DATABASE_PORT=5432
+      - PAYMENT_DATABASE_USER=postgres
+      - PAYMENT_DATABASE_PASSWORD=postgres
+      - PAYMENT_DATABASE_DBNAME=payment_service
+      - PAYMENT_DATABASE_SSL_MODE=disable
+      - PAYMENT_REDIS_HOST=redis
+      - PAYMENT_REDIS_PORT=6379
+      - PAYMENT_NATS_URL=nats://nats:4222
+      - PAYMENT_NATS_MAX_RECONNECT=10
+      - PAYMENT_NATS_RECONNECT_WAIT=5s
+      - PAYMENT_AUTH_JWT_SECRET=dev-secret-change-in-production-use-strong-random-key
+      - PAYMENT_AUTH_AUTH_SERVICE=auth-service:9090
+      - PAYMENT_PAYMENT_PROVIDER=mock
+      - PAYMENT_PAYMENT_DEFAULT_CURRENCY=USD
+      - PAYMENT_PAYMENT_PLATFORM_FEE_PERCENT=20.0
+      - PAYMENT_PAYMENT_MIN_AMOUNT=100
+      - PAYMENT_PAYMENT_MAX_AMOUNT=1000000
+      - PAYMENT_PAYMENT_MOCK_SUCCESS_RATE=0.95
+      - PAYMENT_PAYMENT_MOCK_LATENCY_MS=100
+      - PAYMENT_PAYMENT_SIMULATOR_ENABLED=true
+      - PAYMENT_PAYMENT_SIMULATOR_PORT=8086
+      - PAYMENT_PAYMENT_SIMULATOR_UI_ENABLED=true
+      - PAYMENT_LOG_LEVEL=debug
+      - PAYMENT_LOG_FORMAT=console
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    networks:
+      - payment-service-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+
+networks:
+  payment-service-network:
+    driver: bridge
+    name: payment-service-network

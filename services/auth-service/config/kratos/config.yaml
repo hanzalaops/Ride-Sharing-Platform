@@ -1,0 +1,180 @@
+# Ory Kratos Configuration for Development
+# https://www.ory.sh/docs/kratos/reference/configuration
+
+dsn: "postgres://postgres:postgres@postgres:5432/kratos?sslmode=disable&max_conns=20&max_idle_conns=5&conn_max_lifetime=300s"
+
+log:
+  level: debug
+  format: json
+  leak_sensitive_values: true
+
+serve:
+  public:
+    host: 0.0.0.0
+    port: 4433
+    cors:
+      enabled: true
+      allowed_origins:
+        - "*"
+      allowed_methods:
+        - GET
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+      allowed_headers:
+        - Authorization
+        - Content-Type
+        - X-Requested-With
+        - X-CSRF-Token
+      exposed_headers:
+        - X-Request-ID
+      allow_credentials: true
+      max_age: 3600
+  admin:
+    host: 0.0.0.0
+    port: 4434
+
+default_identity_traits_schema_url: "file:///etc/kratos/config/identity.schema.json"
+
+identity:
+  default_schema_id: default
+  schemas:
+    - id: default
+      url: "file:///etc/kratos/config/identity.schema.json"
+
+selfservice:
+  default_browser_return_url: "http://localhost:3000/"
+  allowed_return_urls:
+    - "http://localhost:3000/"
+    - "http://localhost:8080/"
+  flows:
+    error:
+      ui_url: "http://localhost:3000/error"
+    settings:
+      ui_url: "http://localhost:3000/settings"
+      privileged_session_max_age: 15m
+      required_aal: aal1
+    recovery:
+      enabled: true
+      ui_url: "http://localhost:3000/recovery"
+      use: link
+      link_lifespan: 1h
+      after:
+        default_browser_return_url: "http://localhost:3000/login"
+    verification:
+      enabled: true
+      ui_url: "http://localhost:3000/verification"
+      use: link
+      link_lifespan: 1h
+      after:
+        default_browser_return_url: "http://localhost:3000/login"
+    login:
+      ui_url: "http://localhost:3000/login"
+      lifespan: 1h
+      after:
+        default_browser_return_url: "http://localhost:3000/"
+    registration:
+      lifespan: 1h
+      ui_url: "http://localhost:3000/register"
+      after:
+        default_browser_return_url: "http://localhost:3000/"
+      hook:
+        after:
+          - hook: session
+    logout:
+      after:
+        default_browser_return_url: "http://localhost:3000/login"
+        revoke: true
+        revoke_session: true
+
+  methods:
+    password:
+      enabled: true
+      config:
+        haveibeenpwned:
+          enabled: false
+    oidc:
+      enabled: false
+    totp:
+      enabled: false
+    lookup_secret:
+      enabled: false
+    webauthn:
+      enabled: false
+
+hashers:
+  algorithm: bcrypt
+  bcrypt:
+    cost: 12
+
+ciphers:
+  - algorithm: xchacha20-poly1305
+    key: "change-this-to-a-secure-random-key-32-bytes-long!!"
+
+courier:
+  smtp:
+    connection_uri: "smtp://localhost:1025"
+    from_name: "Ride Sharing Platform"
+    from_address: "noreply@ridesharing.local"
+  template_root: "/etc/kratos/templates"
+
+secrets:
+  default:
+    - "change-this-to-a-secure-random-secret-at-least-32-chars-long"
+  cookie:
+    - "change-this-to-a-secure-random-secret-at-least-32-chars-long"
+  cipher:
+    - "change-this-to-a-secure-random-key-32-bytes-long!!"
+
+session:
+  lifespan: 24h
+  cookie:
+    name: ory_kratos_session
+    domain: ""
+    same_site: lax
+    path: /
+    secure: false
+    http_only: true
+
+  redis:
+    url: "redis://redis:6379/0"
+    idle_timeout: 30s
+    network: tcp
+    pool_size: 10
+
+  whoami:
+    required_aal: aal1
+
+  hooks:
+    - hook: session
+
+  jwt:
+    issuer: "ride-sharing-platform"
+    audiences:
+      - "ride-sharing-api"
+
+  token:
+    jwt:
+      access_token:
+        lifespan: 15m
+      refresh_token:
+        lifespan: 168h
+
+  hook:
+    session:
+      type: session
+      config:
+        jwt:
+          issuer: "ride-sharing-platform"
+          audiences:
+            - "ride-sharing-api"
+
+# Tracing configuration (OTel)
+tracing:
+  provider: otel
+  providers:
+    otlp:
+      insecure: true
+      server_url: "http://otel-collector:4318"

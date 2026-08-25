@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package ride.shared.v1;
+
+option go_package = "github.com/ride-sharing/platform/shared/gen/go/ride/shared/v1;sharedv1";
+option java_package = "com.ridesharing.platform.shared.v1";
+option java_multiple_files = true;
+
+// Common shared types used across services
+
+// Location represents a geographic coordinate
+message Location {
+  double latitude = 1;
+  double longitude = 2;
+  string address = 3;           // Human-readable address
+  string place_id = 4;          // Google Places / Mapbox place ID
+  double heading = 5;           // Degrees (0-360), for driver direction
+  double speed = 6;             // km/h
+  double accuracy = 7;          // meters
+  google.protobuf.Timestamp timestamp = 8;
+}
+
+// Money represents an amount in smallest currency unit
+message Money {
+  int64 amount = 1;             // In cents/paisa (smallest unit)
+  string currency = 2;          // ISO 4217 (USD, INR, EUR)
+}
+
+// TimeRange represents a time window
+message TimeRange {
+  google.protobuf.Timestamp start = 1;
+  google.protobuf.Timestamp end = 2;
+}
+
+// Pagination for list requests
+message PageRequest {
+  int32 page = 1;               // 1-based
+  int32 page_size = 2;          // Max 100
+  string cursor = 3;            // For cursor-based pagination
+}
+
+message PageResponse {
+  int32 total = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  string next_cursor = 4;
+  bool has_more = 5;
+}
+
+// Error details for gRPC errors
+message ErrorDetail {
+  string code = 1;
+  string message = 2;
+  map<string, string> metadata = 3;
+}
+
+// Health check response
+message HealthStatus {
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_SERVING = 1;
+    STATUS_NOT_SERVING = 2;
+    STATUS_DEGRADED = 3;
+  }
+  Status status = 1;
+  string service = 2;
+  google.protobuf.Timestamp timestamp = 3;
+  map<string, string> details = 4;
+}
+
+// Service metadata for discovery
+message ServiceInfo {
+  string name = 1;
+  string version = 2;
+  string build_time = 3;
+  string git_commit = 4;
+  repeated string dependencies = 5;
+}
